@@ -1,0 +1,2006 @@
+{
+  "name": "FDE Automation - Smart Inventory, Quality Check & Secure Approval System",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# FDE AUTOMATION\n## Smart Inventory, Quality Check & Secure Approval System\n\n**DEMO WORKFLOW.** All keys, phone numbers, emails and IDs are placeholders (`YOUR_..._HERE`). Never paste real keys into this file. Add them in n8n Credentials.",
+        "height": 230,
+        "width": 1000,
+        "color": 4
+      },
+      "id": "bf3f8fa8-f7f6-448d-a1e7-3977e1fc2390",
+      "name": "Title Banner",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## FLOW A\nSmart Inventory Control",
+        "height": 120,
+        "width": 300,
+        "color": 5
+      },
+      "id": "49a8f074-4e46-4fe8-b34b-2e4524bbf7ca",
+      "name": "Label A",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -976,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1-2: Daily Check\nEvery morning at 8 AM the workflow reads the **Inventory** sheet (demo data).",
+        "height": 110,
+        "width": 560,
+        "color": 2
+      },
+      "id": "44974a4f-68cd-464e-9d2b-5dc16462632a",
+      "name": "Note A1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Low Stock?\nIF stock is less than **100 meters**, it goes to the alert path. If not, nothing happens.",
+        "height": 110,
+        "width": 360,
+        "color": 5
+      },
+      "id": "752dfa00-c998-47b3-b1d6-bd2a17d93dd3",
+      "name": "Note A2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 4: Alerts\nWhatsApp to Owner, Gmail to Supplier for reorder, and one Audit Log row.",
+        "height": 110,
+        "width": 360,
+        "color": 6
+      },
+      "id": "e6fbd841-2b4c-4ab9-a373-ca607c9b2caf",
+      "name": "Note A3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "1ea022e2-1390-4e53-837c-a4df537c7abd",
+      "name": "Every Morning 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inventory",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "35f816a2-4368-4d33-87f7-c34690f00d2e",
+      "name": "Read Inventory Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -240,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "086f9096-7aa4-5bad-ad27-9060d7fdccdb",
+              "leftValue": "={{ Number($json['Stock (meters)']) }}",
+              "rightValue": 100,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2581b0f3-8574-416c-9979-359553941990",
+      "name": "Stock Is Low?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_WHATSAPP_PHONE_NUMBER_ID_HERE",
+        "recipientPhoneNumber": "YOUR_OWNER_PHONE_HERE",
+        "textBody": "=⚠️ Low stock alert\nItem: {{ $json['Item Name'] }}\nStock left: {{ $json['Stock (meters)'] }} meters\nA reorder email was sent to the supplier.",
+        "additionalFields": {}
+      },
+      "id": "7468eb88-c50c-40f8-8156-a1269e65339b",
+      "name": "WhatsApp - Low Stock Alert to Owner",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "ba6e4384-a9b8-4353-b088-eb95ae13643c"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json['Supplier Email'] || 'YOUR_SUPPLIER_EMAIL_HERE' }}",
+        "subject": "={{ 'Reorder Request - ' + $json['Item Name'] }}",
+        "emailType": "text",
+        "message": "=Hello,\n\nOur stock for {{ $json['Item Name'] }} is low. Only {{ $json['Stock (meters)'] }} meters are left.\n\nPlease send a quote and delivery date for {{ $json['Reorder Qty (meters)'] || 500 }} meters.\n\nThank you,\nFDE Automation (Demo)",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ec6d9f81-6027-4cf4-ac03-fd817f438758",
+      "name": "Gmail - Reorder to Supplier",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        432,
+        592
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "6e99d177-ad0e-456d-8cf3-fecc3b56d274"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Time": "={{ $now.toISO() }}",
+            "Flow": "Flow A - Inventory",
+            "Order ID": "N/A",
+            "Status": "LOW STOCK ALERT SENT",
+            "Details": "={{ $json['Item Name'] + ': ' + $json['Stock (meters)'] + ' meters left' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Flow",
+              "displayName": "Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "ef28b606-af14-480b-80d6-33736d89fc7b",
+      "name": "Audit Log - Low Stock",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        432,
+        784
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {},
+      "id": "4b6cecfa-27a1-41c6-bd47-25f6a7b8f592",
+      "name": "Stock OK - Do Nothing",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        432,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## FLOW B\nQuality Check & Secure Approval",
+        "height": 120,
+        "width": 300,
+        "color": 2
+      },
+      "id": "ad4e3e2d-57be-4b4c-aafa-dbcf786ec229",
+      "name": "Label B",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -976,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1-2: Upload and Validate\nWorker uploads a photo and Order ID. The workflow checks the ID format, file type (JPG or PNG) and size (max 5 MB). Status is set to **PENDING**.",
+        "height": 130,
+        "width": 660,
+        "color": 2
+      },
+      "id": "9fb27f32-af30-4111-99f3-f0f7f5991014",
+      "name": "Note B1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Audit and Order Details\nEvery status change is logged. Worker and customer phone numbers are read from the **Orders** sheet.",
+        "height": 130,
+        "width": 660,
+        "color": 5
+      },
+      "id": "27c7c509-842c-4186-8129-19ffd5eeaaa0",
+      "name": "Note B2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        112,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Quality Photo Upload",
+        "formDescription": "FDE Automation - Upload a quality photo (JPG or PNG, max 5 MB). Demo Order ID: ORD-1001",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Order ID",
+              "placeholder": "ORD-1001",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Photo",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg,.jpeg,.png",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a8e82330-0d06-41e9-bf25-9721a2c26168",
+      "name": "Quality Photo Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -560,
+        1440
+      ],
+      "webhookId": "cec9a4c2-ccf2-4013-9839-5dda361db92d"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst j = item.json || {};\nconst orderId = String(j['Order ID'] || '').trim().toUpperCase();\nif (!/^[A-Z0-9-]{3,40}$/.test(orderId)) throw new Error('Invalid Order ID format.');\nconst bin = item.binary || {};\nconst key = Object.keys(bin)[0];\nif (!key) throw new Error('No photo was uploaded.');\nconst file = bin[key];\nif (!['image/jpeg', 'image/png'].includes(file.mimeType)) throw new Error('Only JPG or PNG photos are allowed.');\nconst buf = await this.helpers.getBinaryDataBuffer(0, key);\nif (buf.length > 5 * 1024 * 1024) throw new Error('Photo is larger than 5 MB.');\nreturn [{ json: { orderId, submittedAt: new Date().toISOString() }, binary: { Photo: file } }];"
+      },
+      "id": "1d186b9b-d359-4936-beaa-884a155305f3",
+      "name": "Validate Upload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Quality Status": "PENDING",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "Order ID"
+          ],
+          "schema": [
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Phone",
+              "displayName": "Customer Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Worker Phone",
+              "displayName": "Worker Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quality Status",
+              "displayName": "Quality Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "5c4208bb-6920-4558-8a98-4cb041610470",
+      "name": "Update Status - PENDING",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        1440
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Time": "={{ $now.toISO() }}",
+            "Flow": "Flow B - Quality",
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Status": "PENDING",
+            "Details": "Quality photo received"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Flow",
+              "displayName": "Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "6efad2a0-1c0e-4783-a02e-d4f86b121db7",
+      "name": "Audit Log - PENDING",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        1440
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order ID",
+              "lookupValue": "={{ $('Validate Upload').first().json.orderId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d99dcf2d-36f3-47a9-98c5-a18d323fd7ad",
+      "name": "Get Order Details",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        1440
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate Upload').first();\nconst row = $input.first().json || {};\nconst clean = (x, fallback) => { const s = String(x || '').trim(); return (s && !s.startsWith('=')) ? s : fallback; };\nreturn [{ json: {\n  orderId: v.json.orderId,\n  customerName: clean(row['Customer Name'], 'Customer'),\n  customerPhone: clean(row['Customer Phone'], 'YOUR_CUSTOMER_PHONE_HERE'),\n  workerPhone: clean(row['Worker Phone'], 'YOUR_WORKER_PHONE_HERE')\n}, binary: v.binary }];"
+      },
+      "id": "04a7c4e7-e8d4-4317-b91f-65010084a1f9",
+      "name": "Prepare Check Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        1440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: AI Photo Check\nAI looks at the photo and answers PASS or FAIL. If the AI is not available, the result is UNVERIFIED and the owner reviews the photo by hand.",
+        "height": 130,
+        "width": 660,
+        "color": 6
+      },
+      "id": "2a92999c-2c80-4390-ab6b-d1a5c5463ace",
+      "name": "Note B3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        1728
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "text": "You are a quality inspector for fabric and garments. Look at the photo. Reply with only one word. Reply PASS if the quality is good. Reply FAIL if you see a clear defect such as a tear, a stain, uneven stitching, or a wrong color.",
+        "inputType": "base64",
+        "binaryPropertyName": "Photo",
+        "options": {
+          "detail": "auto"
+        }
+      },
+      "id": "57050bd4-15b5-426e-9f32-f3d851bb7443",
+      "name": "AI - Check Photo Quality",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -560,
+        1904
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare Check Data').first();\nlet raw = '';\ntry {\n  const r = $input.first().json || {};\n  raw = String(r.content || r.text || r.output || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '');\n} catch (e) { raw = ''; }\nconst t = raw.toUpperCase();\nlet qualityResult = 'UNVERIFIED';\nif (/\\bFAIL\\b/.test(t)) qualityResult = 'FAIL';\nelse if (/\\bPASS\\b/.test(t)) qualityResult = 'PASS';\nreturn [{ json: { ...prep.json, qualityResult, aiNote: raw.slice(0, 300) || 'AI check not available. Please review the photo by hand.' }, binary: prep.binary }];"
+      },
+      "id": "5dc572d0-a02a-4f01-a1c6-ecd6ad2d86d0",
+      "name": "Parse AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        1904
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86d6c663-2988-5290-b37e-4c1cd9d17f8b",
+              "leftValue": "={{ $json.qualityResult }}",
+              "rightValue": "FAIL",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cb1bb7ec-9c23-4486-a3c0-19c6da989cb4",
+      "name": "Quality Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        1904
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 4: If FAIL\nWorker gets a STOP message. Sheet is set to **FAILED**. Audit Log row is added.",
+        "height": 110,
+        "width": 960,
+        "color": 2
+      },
+      "id": "859a8e54-53cf-427c-9bcb-d6aa821e2a14",
+      "name": "Note B4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        352,
+        1728
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_WHATSAPP_PHONE_NUMBER_ID_HERE",
+        "recipientPhoneNumber": "={{ $json.workerPhone }}",
+        "textBody": "=🛑 STOP. Fix quality.\nOrder: {{ $json.orderId }}\nThe photo did not pass the quality check. Please fix the problem and upload a new photo.",
+        "additionalFields": {}
+      },
+      "id": "9c73cf39-ef06-4f27-a9a6-31cd9f810b1c",
+      "name": "WhatsApp - Worker STOP Fix Quality",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        1904
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "4dfab1a3-697f-4db3-b059-bcc062914a61"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Quality Status": "FAILED",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "Order ID"
+          ],
+          "schema": [
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Phone",
+              "displayName": "Customer Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Worker Phone",
+              "displayName": "Worker Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quality Status",
+              "displayName": "Quality Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "d07f9ac7-83d7-463e-88f9-01a6f9022634",
+      "name": "Update Status - FAILED",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        1904
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Time": "={{ $now.toISO() }}",
+            "Flow": "Flow B - Quality",
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Status": "FAILED",
+            "Details": "={{ $('Parse AI Result').first().json.aiNote }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Flow",
+              "displayName": "Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "1d348940-8ca5-45fa-9426-e5bfbb1e4b6a",
+      "name": "Audit Log - FAILED",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        1904
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "content": "### Step 5-6: Owner Approval\nOwner gets the photo by email, then a second email with **Approve** and **Reject** buttons. The workflow waits until the owner clicks. The button link is signed by n8n and works one time.",
+        "height": 150,
+        "width": 660,
+        "color": 6
+      },
+      "id": "c0fd92a1-be72-45ce-a49c-de80d7206525",
+      "name": "Note B5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        352,
+        2096
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_OWNER_EMAIL_HERE",
+        "subject": "={{ '📷 Quality photo - Order ' + $json.orderId }}",
+        "emailType": "text",
+        "message": "=Order {{ $json.orderId }} needs your review.\n\nAI result: {{ $json.qualityResult }}\nAI note: {{ $json.aiNote }}\n\nThe photo is attached. An approval email will follow.\n\nFDE Automation (Demo)",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "Photo"
+              }
+            ]
+          }
+        }
+      },
+      "id": "239c940f-8ff5-437b-946b-ad22d59a409b",
+      "name": "Gmail - Send Photo to Owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        400,
+        2304
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "87cee1de-fff6-4a6d-804a-caafdcd3967b"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "YOUR_OWNER_EMAIL_HERE",
+        "subject": "={{ 'Approval needed - Order ' + $('Prepare Check Data').first().json.orderId }}",
+        "message": "=Please approve or reject Order {{ $('Prepare Check Data').first().json.orderId }}.\n\nAI result: {{ $('Parse AI Result').first().json.qualityResult }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Approve",
+            "disapproveLabel": "❌ Reject"
+          }
+        },
+        "options": {}
+      },
+      "id": "325844bd-8a87-463d-b204-62ee3c1e5bfc",
+      "name": "Gmail - Owner Approval (Approve / Reject)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        2304
+      ],
+      "webhookId": "65bab72e-05ba-4a9f-844f-66c059eec951"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a7742e8f-ac95-5b98-bca4-7a1417b795b8",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7852cc48-268c-40d8-839f-9b133ebb1152",
+      "name": "Owner Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        2304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Step 7: If Approved\nSheet = **APPROVED**. Customer gets: Your Order Passed Quality Check.",
+        "height": 110,
+        "width": 900,
+        "color": 5
+      },
+      "id": "a9c6eada-9a49-4b1f-819b-a9aae2f5a9e7",
+      "name": "Note B6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        2048
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Quality Status": "APPROVED",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "Order ID"
+          ],
+          "schema": [
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Phone",
+              "displayName": "Customer Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Worker Phone",
+              "displayName": "Worker Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quality Status",
+              "displayName": "Quality Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "4eabf933-5ca2-4832-a647-56f2e0280032",
+      "name": "Update Status - APPROVED",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        2160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Time": "={{ $now.toISO() }}",
+            "Flow": "Flow B - Quality",
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Status": "APPROVED",
+            "Details": "Owner approved"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Flow",
+              "displayName": "Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "b02bb539-fb78-4373-9964-300f2f772141",
+      "name": "Audit Log - APPROVED",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        2160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_WHATSAPP_PHONE_NUMBER_ID_HERE",
+        "recipientPhoneNumber": "={{ $('Prepare Check Data').first().json.customerPhone }}",
+        "textBody": "=Hello {{ $('Prepare Check Data').first().json.customerName }},\nYour order {{ $('Prepare Check Data').first().json.orderId }} passed our quality check. ✅\nThank you,\nFDE Automation (Demo)",
+        "additionalFields": {}
+      },
+      "id": "c436f15e-0333-4ae6-844a-8a5cd08d8425",
+      "name": "WhatsApp - Customer Passed Quality",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        2160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "72a72f3e-d0c8-4d29-b36f-477092614a94"
+    },
+    {
+      "parameters": {
+        "content": "### Step 8: If Rejected\nSheet = **REJECTED**. Worker gets a WhatsApp message.",
+        "height": 110,
+        "width": 900,
+        "color": 2
+      },
+      "id": "d7df61e5-29a9-4729-b508-b32cfca06f5d",
+      "name": "Note B7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        2448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Quality Status": "REJECTED",
+            "Updated At": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "Order ID"
+          ],
+          "schema": [
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Phone",
+              "displayName": "Customer Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Worker Phone",
+              "displayName": "Worker Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quality Status",
+              "displayName": "Quality Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "579b21a1-af94-4a1e-9dbf-ec31f044094d",
+      "name": "Update Status - REJECTED",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        2592
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Time": "={{ $now.toISO() }}",
+            "Flow": "Flow B - Quality",
+            "Order ID": "={{ $('Validate Upload').first().json.orderId }}",
+            "Status": "REJECTED",
+            "Details": "Owner rejected"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Flow",
+              "displayName": "Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "c729e5fb-d471-471d-a2f9-c6bbef44b291",
+      "name": "Audit Log - REJECTED",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        2592
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_WHATSAPP_PHONE_NUMBER_ID_HERE",
+        "recipientPhoneNumber": "={{ $('Prepare Check Data').first().json.workerPhone }}",
+        "textBody": "=Order {{ $('Prepare Check Data').first().json.orderId }} was rejected by the owner. Please check the work and fix it.",
+        "additionalFields": {}
+      },
+      "id": "cd3d65c6-43e1-414a-9f8c-3fb38bf0ac89",
+      "name": "WhatsApp - Worker Rejected",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        2592
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "1bee04c8-3988-4b6b-81e2-095bea5818bf"
+    },
+    {
+      "parameters": {
+        "content": "## FLOW C\nSecurity & Error Handling",
+        "height": 120,
+        "width": 300,
+        "color": 6
+      },
+      "id": "40a76a55-b1cc-4935-bb37-5328ad9ae847",
+      "name": "Label C",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -976,
+        3040
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Error Handling\nIf any node fails (after 3 tries), the owner gets an email: **Workflow Failed, Check Error Log**. The error is also saved in the Audit Log.\n\n**Setup:** open Workflow Settings and set **Error Workflow** to this workflow.",
+        "height": 170,
+        "width": 760,
+        "color": 6
+      },
+      "id": "a81f6fa5-1366-4324-be21-bcfb4aa68c28",
+      "name": "Note C1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        2944
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Security\n- Placeholders only. No real keys.\n- Keys live in n8n Credentials.\n- Sheet writes use RAW mode (no formulas).\n- Inputs are checked before use.\n- Approval links are signed.",
+        "height": 170,
+        "width": 660,
+        "color": 5
+      },
+      "id": "f543700b-f17b-4895-84b4-58b4e7df067d",
+      "name": "Note C2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        2944
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "14975239-8697-4401-ab75-276e41f2ed20",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        3200
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_OWNER_EMAIL_HERE",
+        "subject": "=❌ Workflow Failed - Check Error Log",
+        "emailType": "text",
+        "message": "=Workflow Failed, Check Error Log.\n\nWorkflow: {{ $json.workflow.name }}\nFailed step: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nExecution link: {{ $json.execution.url }}\n\nFDE Automation (Demo)",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ca96b21a-bd57-4abd-883d-5bddfb63e624",
+      "name": "Gmail - Workflow Failed Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -224,
+        3152
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "477c021a-d675-490f-9126-ace2024ba7d2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Audit Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Time": "={{ $now.toISO() }}",
+            "Flow": "Flow C - Error",
+            "Order ID": "N/A",
+            "Status": "ERROR",
+            "Details": "={{ String($json.execution.lastNodeExecuted) + ': ' + String($json.execution.error.message).slice(0, 200) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Flow",
+              "displayName": "Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order ID",
+              "displayName": "Order ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "5ae2b271-1b48-479f-83cb-37faf5aeb0cf",
+      "name": "Audit Log - Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -224,
+        3312
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "pinData": {
+    "Read Inventory Sheet": [
+      {
+        "json": {
+          "Item ID": "FAB-001",
+          "Item Name": "Cotton Roll - White",
+          "Stock (meters)": "45",
+          "Supplier Email": "supplier1@example.com",
+          "Reorder Qty (meters)": "500"
+        }
+      },
+      {
+        "json": {
+          "Item ID": "FAB-002",
+          "Item Name": "Lawn Print - Blue",
+          "Stock (meters)": "320",
+          "Supplier Email": "supplier2@example.com",
+          "Reorder Qty (meters)": "400"
+        }
+      },
+      {
+        "json": {
+          "Item ID": "FAB-003",
+          "Item Name": "Silk Roll - Black",
+          "Stock (meters)": "80",
+          "Supplier Email": "supplier1@example.com",
+          "Reorder Qty (meters)": "300"
+        }
+      },
+      {
+        "json": {
+          "Item ID": "FAB-004",
+          "Item Name": "Denim Roll - Indigo",
+          "Stock (meters)": "150",
+          "Supplier Email": "supplier3@example.com",
+          "Reorder Qty (meters)": "600"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Every Morning 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Read Inventory Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Inventory Sheet": {
+      "main": [
+        [
+          {
+            "node": "Stock Is Low?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock Is Low?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp - Low Stock Alert to Owner",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gmail - Reorder to Supplier",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Audit Log - Low Stock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stock OK - Do Nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Photo Form": {
+      "main": [
+        [
+          {
+            "node": "Validate Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Upload": {
+      "main": [
+        [
+          {
+            "node": "Update Status - PENDING",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status - PENDING": {
+      "main": [
+        [
+          {
+            "node": "Audit Log - PENDING",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Log - PENDING": {
+      "main": [
+        [
+          {
+            "node": "Get Order Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Order Details": {
+      "main": [
+        [
+          {
+            "node": "Prepare Check Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Check Data": {
+      "main": [
+        [
+          {
+            "node": "AI - Check Photo Quality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI - Check Photo Quality": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Result": {
+      "main": [
+        [
+          {
+            "node": "Quality Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Failed?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp - Worker STOP Fix Quality",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail - Send Photo to Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp - Worker STOP Fix Quality": {
+      "main": [
+        [
+          {
+            "node": "Update Status - FAILED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status - FAILED": {
+      "main": [
+        [
+          {
+            "node": "Audit Log - FAILED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Send Photo to Owner": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Owner Approval (Approve / Reject)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Owner Approval (Approve / Reject)": {
+      "main": [
+        [
+          {
+            "node": "Owner Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Approved?": {
+      "main": [
+        [
+          {
+            "node": "Update Status - APPROVED",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Status - REJECTED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status - APPROVED": {
+      "main": [
+        [
+          {
+            "node": "Audit Log - APPROVED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Log - APPROVED": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp - Customer Passed Quality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status - REJECTED": {
+      "main": [
+        [
+          {
+            "node": "Audit Log - REJECTED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Log - REJECTED": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp - Worker Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Workflow Failed Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Audit Log - Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "95ce4867-07bc-496e-9586-8fabe8d2bf37",
+  "meta": {
+    "instanceId": "29e767bf9896e49824d5cf96b065ad3493a2e8a008701cad5a7815148004b2b1"
+  },
+  "id": "qy3vgG0mOrfKQUMW",
+  "tags": []
+}
